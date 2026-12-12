@@ -10,10 +10,25 @@ export function getStaticPaths() {
 }
 const { kind, t } = Astro.props as any;
 const isLib = kind === 'lib';
+const examples: Record<string, { file: string; summary: string; automation: string; description: string }> = {
+  'ebitda-bridge-excel-template': {
+    file: 'zaf-ebitda-bridge-example.xlsx',
+    summary: 'Follow the move from opening to closing EBITDA. Edit two periods of P&L inputs, see the impact of revenue and costs, and check that the bridge ties to closing EBITDA.',
+    automation: 'Import and map your trial balance in ZAF Tools, then build the P&L. Choose the opening and closing periods to generate the EBITDA bridge, waterfall chart and P&L tie-out.',
+    description: 'Download a free, macro-free EBITDA bridge Excel example with editable P&L inputs, revenue and cost drivers, and an EBITDA tie-out.',
+  },
+  'quality-of-earnings-template': {
+    file: 'zaf-quality-of-earnings-example.xlsx',
+    summary: 'Start with reported EBITDA. See which adjustments are included or excluded, what evidence supports them, and how they affect adjusted EBITDA.',
+    automation: 'Import and map your trial balance in ZAF Tools to build the P&L and identify potential adjustments. Review the supporting evidence before including items in the Quality of Earnings schedule.',
+    description: 'Download a free, macro-free Quality of Earnings Excel example. Trace adjustments from reported to adjusted EBITDA and see what gets excluded and why.',
+  },
+};
+const example = examples[t.slug];
 const title = isLib ? (`${t.name} Excel Template | ZAF Tools`.length <= 60 ? `${t.name} Excel Template | ZAF Tools` : `${t.name} Excel Template`) : t.title;
-const desc = isLib
+const desc = example?.description ?? (isLib
   ? (t.metaDescription || `Free ${t.name} template for financial due diligence: how the ${t.kw.replace(/ schedule$/, '')} schedule works and how to insert it in Excel.`)
-  : t.metaDescription;
+  : t.metaDescription);
 const relFeature = features.find((x) => x.slug === t.relatedFeature);
 if (!relFeature) throw new Error(`Unknown feature slug "${t.relatedFeature}" in relatedFeature for template "${t.slug}"`);
 const relCompare = comparisons.find((x) => x.slug === t.relatedCompare);
@@ -30,11 +45,22 @@ const others = library.filter((x) => x.slug !== t.slug).slice(0, 3);
       <div>
         <span class="eyebrow">{isLib ? t.category : 'FDD guide'}</span>
         <h1>{h1}</h1>
-        <p class="lede">{lede}</p>
+        <p class="lede">{example?.summary ?? lede}</p>
+        {example ? (
+          <>
+            <div class="btn-row" style="margin:1.2rem 0">
+              <a class="btn btn-primary" href={`/templates/${example.file}`} download>Download the Excel example</a>
+            </div>
+            <p class="small">Free .xlsx with fictional data. No macros, sign-up or ZAF add-in required.</p>
+          </>
+        ) : (
+          <>
         <div class="btn-row" style="margin:1.2rem 0"><a class="btn btn-primary" href="/start-trial?type=demo">Book a demo</a><a class="btn btn-ghost" href="/start-trial">Request a trial</a></div>
         <p class="small">{isLib ? 'Available in the ZAF Template Library: search, click Insert, and the schedule lands in your workbook with live formulas.' : 'Built into ZAF Tools workflows and generated from your mapped trial balance.'}</p>
+          </>
+        )}
       </div>
-      <div><div class="bar"><h2>{isLib ? 'How the schedule is built' : 'What it covers'}</h2></div><ol>{list.map((x) => <li style="margin-bottom:.5rem">{x}</li>)}</ol></div>
+      <div><div class="bar"><h2>{example ? 'What ZAF Tools generates' : isLib ? 'How the schedule is built' : 'What it covers'}</h2></div><ol>{list.map((x) => <li style="margin-bottom:.5rem">{x}</li>)}</ol></div>
     </div>
   </section>
   <section class="section section-alt">
@@ -42,9 +68,15 @@ const others = library.filter((x) => x.slug !== t.slug).slice(0, 3);
       <h2>Why it matters in due diligence</h2>
       <p>{isLib
         ? `The ${t.kw} schedule is one of the analyses a buyer, lender or investment committee expects in a financial due diligence report. Built by hand, it means recreating the same layout, formulas and checks on every engagement. The ZAF version is formula-driven, so every number traces to an input cell and the checks tell you when something does not tie.`
-        : 'This is one of the core workpapers of a financial due diligence engagement. The layout above is the one we used on live mandates before automating it in ZAF Tools.'}</p>
+        : example
+          ? 'Separate the starting figure, the drivers or adjustments, and the ending figure so a reviewer can trace the calculation.'
+          : 'This is one of the core workpapers of a financial due diligence engagement. The layout above is the one we used on live mandates before automating it in ZAF Tools.'}</p>
       <h2>Build it from your trial balance instead</h2>
-      <p>Inside ZAF Tools, Import and Map TB, AI Map and Build FS create the statements this schedule draws on. Run Full FDD then produces statements, commentary and management questions in one pass. See how <a href={`/features/${relFeature.slug}`}>{relFeature.name}</a> works, or <a href="/hours-saved">calculate the hours saved</a>.</p>
+      {example ? (
+        <>
+          <p>{example.automation} See how <a href={`/features/${relFeature.slug}`}>{relFeature.name}</a> works, or <a href="/start-trial">request a ZAF Tools trial</a>.</p>
+        </>
+      ) : <p>Inside ZAF Tools, Import and Map TB, AI Map and Build FS create the statements this schedule draws on. Run Full FDD then produces statements, commentary and management questions in one pass. See how <a href={`/features/${relFeature.slug}`}>{relFeature.name}</a> works, or <a href="/hours-saved">calculate the hours saved</a>.</p>}
       <p class="small">Comparing tools? See <a href={`/compare/${relCompare.slug}`}>ZAF Tools vs {relCompare.competitor}</a>.</p>
     </div>
   </section>
