@@ -24,6 +24,10 @@ const hsUrl = `https://api.hsforms.com/submissions/v3/integration/submit/${SITE.
           <button type="button" aria-pressed="false" data-type="demo">Live demo</button>
         </div>
         <input type="hidden" name="request" value="trial" />
+        <!-- Spam trap: hidden from people, filled in by bots. Leave it empty. -->
+        <div style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden" aria-hidden="true">
+          <label>Leave this field empty<input name="zf_hp" type="text" tabindex="-1" autocomplete="off" value="" /></label>
+        </div>
         <label>Name<input name="name" required autocomplete="name" /></label>
         <label>Work email<input name="email" type="email" required autocomplete="email" placeholder="you@yourfirm.com" data-work-email /><span class="note" data-email-msg hidden>Please use your work email. Trials are sent to company addresses only.</span></label>
         <label>Firm<input name="firm" required autocomplete="organization" /></label>
@@ -61,6 +65,10 @@ const hsUrl = `https://api.hsforms.com/submissions/v3/integration/submit/${SITE.
     f.addEventListener('submit', (e) => { check(); if (!f.checkValidity()) { e.preventDefault(); e.stopImmediatePropagation(); f.reportValidity(); } }, true);
     // Send to HubSpot; if that fails, fall back to the visitor's email client so no request is lost.
     const status = f.querySelector<HTMLElement>('[data-status]')!;
+    // Spam checks: a filled hidden field, or a form sent within 3 seconds of the page opening, is a bot.
+    const openedAt = Date.now();
+    const trap = f.querySelector<HTMLInputElement>('input[name=zf_hp]')!;
+    const looksLikeBot = () => trap.value.trim() !== '' || Date.now() - openedAt < 3000;
     const fields = ['name', 'email', 'firm', 'team', 'deals', 'use'];
     const mailto = (d: FormData) => {
       const body = fields.map((k) => `${k}: ${d.get(k) ?? ''}`).join('\n');
@@ -69,6 +77,8 @@ const hsUrl = `https://api.hsforms.com/submissions/v3/integration/submit/${SITE.
     };
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
+      // Bots get the normal thank-you page, but nothing is sent to HubSpot or by email.
+      if (looksLikeBot()) { location.href = `/thank-you?type=${hidden.value}`; return; }
       const d = new FormData(f);
       const [first, ...rest] = String(d.get('name') ?? '').trim().split(/\s+/);
       const message = [
